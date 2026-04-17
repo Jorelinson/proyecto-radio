@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <title>Radios de Colombia</title>
+
+  <script src="https://cdn.plot.ly/plotly-latest.min.js"></script>
+
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background: linear-gradient(135deg, #1e3c72, #2a5298);
+      color: white;
+      margin: 0;
+    }
+
+    header {
+      text-align: center;
+      padding: 30px;
+    }
+
+    .container {
+      width: 90%;
+      margin: auto;
+      max-width: 1100px;
+    }
+
+    .card {
+      background: white;
+      color: black;
+      border-radius: 15px;
+      padding: 20px;
+      margin-bottom: 20px;
+      box-shadow: 0 10px 25px rgba(0,0,0,0.2);
+      animation: fadeIn 0.8s ease;
+    }
+
+    @keyframes fadeIn {
+      from {opacity: 0; transform: translateY(20px);}
+      to {opacity: 1; transform: translateY(0);}
+    }
+
+    .filtros {
+      text-align: center;
+      margin-bottom: 20px;
+    }
+
+    button {
+      background: white;
+      color: #2a5298;
+      border: none;
+      padding: 10px 20px;
+      margin: 5px;
+      border-radius: 20px;
+      cursor: pointer;
+      font-weight: bold;
+      transition: 0.3s;
+    }
+
+    button:hover {
+      background: #2a5298;
+      color: white;
+    }
+
+    #pieChart, #barChart {
+      width: 100%;
+      height: 400px;
+    }
+
+    footer {
+      text-align: center;
+      padding: 20px;
+      background: rgba(0,0,0,0.2);
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <h1>📻 Radios de Colombia</h1>
+  <p>Análisis por frecuencia (FM / AM)</p>
+</header>
+
+<div class="container">
+
+  <div class="card">
+    <div class="filtros">
+      <button onclick="filtrar('ALL')">Todas</button>
+      <button onclick="filtrar('FM')">FM</button>
+      <button onclick="filtrar('AM')">AM</button>
+    </div>
+
+    <h2>📊 Distribución FM vs AM</h2>
+    <div id="pieChart"></div>
+  </div>
+
+  <div class="card">
+    <h2>📶 Frecuencia de emisoras</h2>
+    <div id="barChart"></div>
+  </div>
+
+</div>
+
+<footer>
+  <p>Realizado con ❤️ por: Joel Márquez</p>
+</footer>
+
+<script>
+let datosGlobal = [];
+
+fetch('https://api-colombia.com/api/v1/Radio')
+  .then(response => response.json())
+  .then(json => {
+    datosGlobal = json;
+    filtrar('ALL');
+  });
+
+function filtrar(tipo) {
+
+  let filtrados;
+
+  if (tipo === 'ALL') {
+    filtrados = datosGlobal;
+  } else {
+    filtrados = datosGlobal.filter(r => r.band === tipo);
+  }
+
+  // 🔹 PIE CHART (FM vs AM global)
+  let conteo = { FM: 0, AM: 0 };
+
+  datosGlobal.forEach(r => {
+    if (r.band === "FM") conteo.FM++;
+    if (r.band === "AM") conteo.AM++;
+  });
+
+  let pieData = [{
+    labels: Object.keys(conteo),
+    values: Object.values(conteo),
+    type: 'pie'
+  }];
+
+  Plotly.newPlot('pieChart', pieData);
+
+  // 🔹 BAR CHART (frecuencias)
+  let nombres = [];
+  let frecuencias = [];
+
+  filtrados
+    .filter(r => r.frequency > 0)
+    .slice(0, 15)
+    .forEach(r => {
+      nombres.push(r.name);
+      frecuencias.push(r.frequency);
+    });
+
+  let barData = [{
+    x: nombres,
+    y: frecuencias,
+    type: 'bar'
+  }];
+
+  let layout = {
+    title: 'Frecuencia de emisoras',
+    xaxis: { title: 'Radio' },
+    yaxis: { title: 'Frecuencia' }
+  };
+
+  Plotly.newPlot('barChart', barData, layout);
+}
+</script>
+
+</body>
+</html>
